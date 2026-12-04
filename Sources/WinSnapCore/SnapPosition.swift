@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics // CGRect & co. on Apple platforms (Foundation provides them on Linux)
+#endif
 
 /// The "classic" snap positions reachable by dragging a window to a screen edge
 /// or with the keyboard shortcuts (Windows: Win + arrows).

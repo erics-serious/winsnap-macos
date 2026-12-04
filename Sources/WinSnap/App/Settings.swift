@@ -24,6 +24,7 @@ final class Settings {
         static let windowGap = "windowGap"
         static let hoverDelay = "hoverDelay"
         static let hasLaunchedBefore = "hasLaunchedBefore"
+        static let nativeTilingPromptShown = "nativeTilingPromptShown"
     }
 
     // MARK: Features
@@ -57,6 +58,9 @@ final class Settings {
     /// `false` until the first launch completed (used to enable launch at login once).
     var hasLaunchedBefore: Bool { didSet { store(hasLaunchedBefore, Key.hasLaunchedBefore) } }
 
+    /// Whether we already asked about disabling macOS' own tiling (see `NativeTiling`).
+    var nativeTilingPromptShown: Bool { didSet { store(nativeTilingPromptShown, Key.nativeTilingPromptShown) } }
+
     // MARK: Init
 
     init(defaults: UserDefaults = .standard) {
@@ -71,6 +75,7 @@ final class Settings {
             Key.windowGap: 0.0,
             Key.hoverDelay: 0.35,
             Key.hasLaunchedBefore: false,
+            Key.nativeTilingPromptShown: false,
         ])
 
         // Note: property observers are not called from an initializer.
@@ -83,6 +88,7 @@ final class Settings {
         windowGap = max(0, defaults.double(forKey: Key.windowGap))
         hoverDelay = min(max(defaults.double(forKey: Key.hoverDelay), 0.1), 2.0)
         hasLaunchedBefore = defaults.bool(forKey: Key.hasLaunchedBefore)
+        nativeTilingPromptShown = defaults.bool(forKey: Key.nativeTilingPromptShown)
     }
 
     private func store(_ value: Any, _ key: String) {

@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics // CGRect & co. on Apple platforms (Foundation provides them on Linux)
+#endif
 
 // MARK: - Unit space
 //
@@ -22,6 +25,11 @@ public struct SnapLayout: Hashable, Identifiable {
         self.id = id
         self.name = name
         self.zones = zones
+    }
+
+    // CGRect is not Hashable, so hashing relies on the (unique) identifier.
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
     }
 }
 

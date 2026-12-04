@@ -4,7 +4,8 @@ import AppKit
 /// (the "snap preview" of Windows 11).
 final class SnapPreviewWindow {
 
-    private let panel = OverlayPanel(interactive: false, level: .floating)
+    // Normal level so that the preview can sit *below* the dragged window, like on Windows.
+    private let panel = OverlayPanel(interactive: false, level: .normal)
 
     /// Current target frame in AX space (`nil` when hidden).
     private var currentFrame: CGRect?
@@ -41,7 +42,9 @@ final class SnapPreviewWindow {
 
     /// Shows (or moves) the preview to `frame` (AX space). Cheap to call on every
     /// mouse event: nothing happens if the frame did not change.
-    func show(frame: CGRect) {
+    /// - Parameter windowNumber: window-server number of the dragged window; the
+    ///   preview is placed right below it (and above every other window).
+    func show(frame: CGRect, below windowNumber: Int?) {
         guard frame != currentFrame else { return }
         let wasVisible = currentFrame != nil
         currentFrame = frame
@@ -62,6 +65,9 @@ final class SnapPreviewWindow {
             panel.setFrame(target.insetBy(dx: target.width * 0.04, dy: target.height * 0.04), display: false)
             panel.alphaValue = 0
             panel.orderFrontRegardless()
+            if let windowNumber {
+                panel.order(.below, relativeTo: windowNumber)
+            }
             NSAnimationContext.runAnimationGroup { context in
                 context.duration = 0.15
                 context.timingFunction = CAMediaTimingFunction(name: .easeOut)

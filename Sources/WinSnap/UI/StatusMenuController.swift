@@ -18,6 +18,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             let image = NSImage(systemSymbolName: "rectangle.split.2x2", accessibilityDescription: "WinSnap")
             image?.isTemplate = true // adapts to light / dark menu bar
             button.image = image
+            if image == nil { button.title = "▦" } // fallback, should never happen
             button.toolTip = "WinSnap"
         }
         menu.delegate = self
@@ -53,6 +54,11 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
                              label: { $0 == 0 ? "None" : "\(Int($0)) pt" }, action: #selector(setGap)))
         menu.addItem(submenu("Hover delay", values: [0.2, 0.35, 0.5, 0.8], current: settings.hoverDelay,
                              label: { "\(Int($0 * 1000)) ms" }, action: #selector(setHoverDelay)))
+
+        if NativeTiling.isAvailable {
+            menu.addItem(toggle("macOS built-in edge tiling", NativeTiling.isDragTilingEnabled,
+                                #selector(toggleNativeTiling)))
+        }
 
         menu.addItem(.separator())
         menu.addItem(toggle("Launch at login", LaunchAtLogin.isEnabled, #selector(toggleLaunchAtLogin)))
@@ -115,6 +121,10 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     @objc private func setHoverDelay(_ sender: NSMenuItem) {
         if let value = sender.representedObject as? Double { settings.hoverDelay = value }
+    }
+
+    @objc private func toggleNativeTiling() {
+        NativeTiling.setDragTilingEnabled(!NativeTiling.isDragTilingEnabled)
     }
 
     @objc private func toggleLaunchAtLogin() {

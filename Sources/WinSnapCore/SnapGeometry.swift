@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics // CGRect & co. on Apple platforms (Foundation provides them on Linux)
+#endif
 
 /// Pure geometry helpers shared by every feature.
 ///

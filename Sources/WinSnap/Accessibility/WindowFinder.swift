@@ -99,8 +99,22 @@ enum WindowFinder {
     // MARK: Window server fallback
 
     private struct WindowServerEntry {
+        let number: Int
         let pid: pid_t
         let bounds: CGRect
+    }
+
+    /// Window-server number of `window` (used to order our overlays relative to it).
+    /// Found by matching owner PID and frame, which needs no extra permission.
+    static func windowNumber(of window: AXWindow) -> Int? {
+        // The window may be moving while we look, so take the closest match
+        // rather than requiring an exact one.
+        let frame = window.frame
+        let best = onScreenWindows()
+            .filter { $0.pid == window.pid }
+            .min { mismatch(frame, $0.bounds) < mismatch(frame, $1.bounds) }
+        guard let best, mismatch(frame, best.bounds) < 200 else { return nil }
+        return best.number
     }
 
     /// Normal-level on-screen windows, front to back, as reported by the window server.
@@ -111,11 +125,12 @@ enum WindowFinder {
 
         return list.compactMap { info in
             guard (info[kCGWindowLayer as String] as? NSNumber)?.intValue == 0,
+                  let number = (info[kCGWindowNumber as String] as? NSNumber)?.intValue,
                   let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
                   let boundsDictionary = info[kCGWindowBounds as String] as? NSDictionary,
                   let bounds = CGRect(dictionaryRepresentation: boundsDictionary as CFDictionary)
             else { return nil }
-            return WindowServerEntry(pid: pid, bounds: bounds)
+            return WindowServerEntry(number: number, pid: pid, bounds: bounds)
         }
     }
 

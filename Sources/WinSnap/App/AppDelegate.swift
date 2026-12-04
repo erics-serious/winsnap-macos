@@ -73,6 +73,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func startFeatures() {
         featuresStarted = true
         applySettings()
+
+        // Asked after the Accessibility prompt so that two dialogs never overlap.
+        DispatchQueue.main.async { [settings] in
+            NativeTiling.offerToDisableIfNeeded(settings: settings)
+        }
     }
 
     @objc private func settingsDidChange() {

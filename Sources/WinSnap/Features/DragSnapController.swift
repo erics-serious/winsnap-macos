@@ -33,8 +33,8 @@ final class DragSnapController {
         case pressed(start: CGPoint)
         /// Waiting to see whether the window under the cursor moves.
         case tracking(window: AXWindow, start: CGPoint, initialFrame: CGRect, samples: Int)
-        /// A window is being dragged.
-        case moving(window: AXWindow)
+        /// A window is being dragged (`windowNumber`: its window-server number).
+        case moving(window: AXWindow, windowNumber: Int?)
         /// Not a window drag: ignore until the button is released.
         case ignoring
     }
@@ -126,14 +126,14 @@ final class DragSnapController {
                 phase = .tracking(window: window, start: start, initialFrame: initialFrame, samples: samples + 1)
             }
 
-        case .moving:
-            updateDropTarget(cursor: cursor)
+        case let .moving(_, windowNumber):
+            updateDropTarget(cursor: cursor, windowNumber: windowNumber)
         }
     }
 
     private func mouseUp() {
         defer { reset() }
-        guard case let .moving(window) = phase, let target = dropTarget else { return }
+        guard case let .moving(window, _) = phase, let target = dropTarget else { return }
 
         // Let the app finish its own end-of-drag handling before moving the window,
         // otherwise some apps put the window back where the drag ended.
@@ -145,14 +145,16 @@ final class DragSnapController {
     // MARK: Helpers
 
     private func beginMoving(_ window: AXWindow, frame: CGRect, cursor: CGPoint) {
-        phase = .moving(window: window)
         if settings.restoreSizeOnDrag {
             windowManager.unsnapForDrag(window, currentFrame: frame, cursor: cursor)
         }
-        updateDropTarget(cursor: cursor)
+        // One window-server lookup per drag, so the preview can be drawn below the window.
+        let windowNumber = WindowFinder.windowNumber(of: window)
+        phase = .moving(window: window, windowNumber: windowNumber)
+        updateDropTarget(cursor: cursor, windowNumber: windowNumber)
     }
 
-    private func updateDropTarget(cursor: CGPoint) {
+    private func updateDropTarget(cursor: CGPoint, windowNumber: Int?) {
         guard let screen = ScreenGeometry.screen(containing: cursor) else { return }
         var target: DropTarget?
 
@@ -174,7 +176,7 @@ final class DragSnapController {
 
         dropTarget = target
         if let target {
-            preview.show(frame: target.frame)
+            preview.show(frame: target.frame, below: windowNumber)
         } else {
             preview.hide()
         }
