@@ -32,7 +32,7 @@ enum WindowFinder {
 
         // Some apps do not expose AXWindow on every element: climb manually.
         var current = element
-        for _ in 0..<16 {
+        for _ in 0..<40 {
             guard let parent = current.elementValue(kAXParentAttribute) else { break }
             if parent.stringValue(kAXRoleAttribute) == kAXWindowRole { return parent }
             current = parent
