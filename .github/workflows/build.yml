@@ -1,0 +1,44 @@
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write # needed to publish releases on tags
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: swift --version
+
+      - name: Unit tests
+        run: swift test
+
+      - name: Build app bundle
+        run: scripts/build-app.sh
+
+      - name: Check binary architectures
+        run: lipo -info build/WinSnap.app/Contents/MacOS/WinSnap
+
+      - name: Package
+        run: ditto -c -k --keepParent build/WinSnap.app build/WinSnap.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WinSnap
+          path: build/WinSnap.zip
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/WinSnap.zip
+          generate_release_notes: true
